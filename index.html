@@ -248,6 +248,25 @@
         background: var(--denim-deep); color: var(--on-denim);
         padding: 5px 10px 3px; border-radius: 4px;
       }
+      .card.is-agotado .card-photo img { filter: grayscale(.45); opacity: .82; }
+      .agotado-badge {
+        position: absolute; top: 50%; left: 50%;
+        transform: translate(-50%, -50%) rotate(-8deg);
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+        font-size: 32px; line-height: 1;
+        color: #fff;
+        background: rgba(179, 55, 44, .93);
+        border: 2px solid #fff;
+        padding: 10px 24px 7px; border-radius: 6px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+        pointer-events: none;
+      }
+      .btn-soldout {
+        background: var(--surface-2);
+        color: var(--ink-soft);
+        cursor: not-allowed;
+      }
       .card-body {
         padding: 16px 16px 18px;
         display: flex; flex-direction: column; gap: 8px;
@@ -484,6 +503,15 @@
       .pm-info { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; }
       .pm-info strong { font-size: 16.5px; line-height: 1.25; }
       .pm-info span { font-size: 14px; color: var(--ink-soft); }
+      .pm-item.is-agotado .pm-thumb { filter: grayscale(.55); opacity: .7; }
+      .pm-info .pm-soldout-tag {
+        align-self: flex-start;
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+        font-size: 12.5px; color: #fff;
+        background: var(--danger);
+        padding: 4px 10px 2px; border-radius: 4px;
+      }
       .pm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
       .pm-confirm {
         width: 100%;
@@ -891,10 +919,11 @@
           renderedModels = models;
           var html = "";
           models.forEach(function (m, i) {
+            var agotado = !!m.agotado;
             var tallas = normTallas(m.tallas);
             var disp = tallas.filter(function (t) { return t.disponible; });
             var sizesHtml = "";
-            if (tallas.length) {
+            if (!agotado && tallas.length) {
               if (disp.length) {
                 sizesHtml = '<div class="sizes-row"><span class="sizes-label">Tallas:</span>' + disp.map(function (t) {
                   return '<button class="size-chip" type="button" data-talla="' + esc(t.talla) + '" aria-pressed="false">' + esc(t.talla) + "</button>";
@@ -903,14 +932,19 @@
                 sizesHtml = '<div class="sizes-row"><span class="sizes-none">Tallas agotadas por ahora</span></div>';
               }
             }
-            html += '<article class="card" data-cat="' + esc(m.categoria) + '" data-idx="' + i + '">'
+            var footHtml = agotado
+              ? '<button class="btn btn-soldout" type="button" disabled>Agotado</button>'
+              : '<span class="ask">Consulta precio y tallas por WhatsApp</span>'
+                + '<a class="btn btn-wa order-btn" target="_blank" rel="noopener" href="' + orderHref(m, null) + '">Pedir este modelo</a>';
+            html += '<article class="card' + (agotado ? " is-agotado" : "") + '" data-cat="' + esc(m.categoria) + '" data-idx="' + i + '">'
               + '<button class="card-photo" type="button" data-full="' + esc(m.foto) + '" data-name="' + esc(m.nombre) + " — " + catLabel(m.categoria) + '" aria-label="Ver grande: ' + esc(m.nombre) + '">'
               + '<img src="' + esc(m.foto) + '" alt="' + esc(m.nombre) + " — " + catLabel(m.categoria) + '" loading="lazy" />'
-              + '<span class="card-cat">' + catLabel(m.categoria) + "</span></button>"
+              + '<span class="card-cat">' + catLabel(m.categoria) + "</span>"
+              + (agotado ? '<span class="agotado-badge">Agotado</span>' : "")
+              + "</button>"
               + '<div class="card-body"><h3>' + esc(m.nombre) + "</h3><p>" + esc(m.descripcion || "") + "</p>"
               + sizesHtml
-              + '<span class="ask">Consulta precio y tallas por WhatsApp</span>'
-              + '<a class="btn btn-wa order-btn" target="_blank" rel="noopener" href="' + orderHref(m, null) + '">Pedir este modelo</a>'
+              + footHtml
               + "</div></article>";
           });
           grid.innerHTML = html;
@@ -941,7 +975,13 @@
           lbImg.src = btn.getAttribute("data-full");
           lbImg.alt = btn.querySelector("img").alt;
           lbCap.textContent = btn.getAttribute("data-name");
-          lbOrder.href = order.href;
+          if (order) {
+            lbOrder.href = order.href;
+            lbOrder.hidden = false;
+          } else {
+            lbOrder.removeAttribute("href");
+            lbOrder.hidden = true; // modelo agotado: no se puede pedir
+          }
           lastFocus = btn;
           lb.classList.add("open");
           document.getElementById("lbClose").focus();
@@ -1119,15 +1159,18 @@
             } else {
               line += " · Sin tallas cargadas";
             }
-            html += '<div class="pm-item" data-key="' + esc(m.key) + '">'
+            html += '<div class="pm-item' + (m.agotado ? " is-agotado" : "") + '" data-key="' + esc(m.key) + '">'
               + '<img class="pm-thumb" src="' + esc(m.foto) + '" alt="" />'
-              + '<div class="pm-info"><strong>' + esc(m.nombre) + "</strong><span>" + esc(line) + "</span></div>"
+              + '<div class="pm-info"><strong>' + esc(m.nombre) + "</strong>"
+              + (m.agotado ? '<span class="pm-soldout-tag">Agotado</span>' : "")
+              + "<span>" + esc(line) + "</span></div>"
               + '<div class="pm-actions">'
               + '<button class="btn btn-outline btn-small pm-edit" type="button">Editar</button>'
-              + '<button class="btn btn-outline btn-small pm-del" type="button">Eliminar</button>'
+              + '<button class="btn btn-outline btn-small pm-soldout" type="button">' + (m.agotado ? "Quitar agotado" : "Poner agotado") + "</button>"
+              + '<button class="btn btn-outline btn-small pm-del" type="button">Borrar</button>'
               + "</div>"
-              + '<div class="pm-confirm" hidden><span>¿Eliminar este modelo del catálogo?</span>'
-              + '<button class="btn btn-danger btn-small pm-del-yes" type="button">Sí, eliminar</button>'
+              + '<div class="pm-confirm" hidden><span>¿Borrar este modelo del catálogo?</span>'
+              + '<button class="btn btn-danger btn-small pm-del-yes" type="button">Sí, borrar</button>'
               + '<button class="btn btn-outline btn-small pm-del-no" type="button">No</button></div>'
               + "</div>";
           });
@@ -1140,6 +1183,19 @@
           var key = item.getAttribute("data-key");
           var model = (cloudModels || []).filter(function (m) { return m.key === key; })[0];
           if (e.target.closest(".pm-edit") && model) { fillForm(model); return; }
+          if (e.target.closest(".pm-soldout") && model && dbRef) {
+            var soldBtn = e.target.closest(".pm-soldout");
+            soldBtn.disabled = true;
+            dbRef.child(key).update({ agotado: !model.agotado, actualizado: Date.now() })
+              .then(function () {
+                setMsg(formMsg, model.agotado
+                  ? "«" + model.nombre + "» volvió a estar disponible: ya se puede pedir en el catálogo."
+                  : "«" + model.nombre + "» quedó marcado como AGOTADO en el catálogo.", "ok");
+              })
+              .catch(function () { setMsg(formMsg, "No se pudo cambiar el estado de agotado. Inténtalo de nuevo.", "err"); })
+              .then(function () { soldBtn.disabled = false; });
+            return;
+          }
           if (e.target.closest(".pm-del")) { item.querySelector(".pm-confirm").hidden = false; return; }
           if (e.target.closest(".pm-del-no")) { item.querySelector(".pm-confirm").hidden = true; return; }
           if (e.target.closest(".pm-del-yes") && dbRef) {
@@ -1291,6 +1347,7 @@
             tallas: collectSizes(),
             actualizado: Date.now()
           };
+          if (!editingKey) model.agotado = false; // al editar, update() conserva el estado agotado que ya tenga
           var btn = this;
           btn.disabled = true;
           setMsg(formMsg, "Guardando en la nube…");
