@@ -772,7 +772,7 @@
 
         <div class="panel-card" id="authCard">
           <h3>Acceso de la tienda</h3>
-          <p class="panel-note">Entra con el correo y la contraseña de la tienda para subir modelos y actualizar las tallas que quedan. Si es la primera vez, toca «Crear acceso».</p>
+          <p class="panel-note">Entra con el correo y la contraseña de la tienda para subir modelos y actualizar las tallas que quedan.</p>
           <div class="field">
             <label for="authEmail">Correo</label>
             <input id="authEmail" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" />
@@ -783,7 +783,6 @@
           </div>
           <div class="panel-actions">
             <button class="btn btn-denim" id="loginBtn" type="button">Entrar</button>
-            <button class="btn btn-outline" id="signupBtn" type="button">Crear acceso</button>
           </div>
           <p class="form-msg" id="authMsg" role="status"></p>
         </div>
@@ -1097,7 +1096,7 @@
             "auth/weak-password": "La contraseña debe tener al menos 6 caracteres.",
             "auth/email-already-in-use": "Ese correo ya tiene acceso creado. Toca «Entrar».",
             "auth/invalid-credential": "Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo.",
-            "auth/user-not-found": "Ese correo todavía no tiene acceso. Toca «Crear acceso».",
+            "auth/user-not-found": "Ese correo no tiene acceso al panel.",
             "auth/wrong-password": "Contraseña incorrecta. Inténtalo de nuevo.",
             "auth/network-request-failed": "Sin conexión con la nube. Revisa tu internet e inténtalo de nuevo.",
             "auth/too-many-requests": "Demasiados intentos. Espera un momento e inténtalo de nuevo."
@@ -1123,14 +1122,6 @@
             setMsg(authMsg, "Entrando…");
             fbAuth.signInWithEmailAndPassword(email, pass)
               .then(function () { setMsg(authMsg, ""); })
-              .catch(function (e) { setMsg(authMsg, authErrorText(e), "err"); });
-          });
-          document.getElementById("signupBtn").addEventListener("click", function () {
-            var email = document.getElementById("authEmail").value.trim();
-            var pass = document.getElementById("authPass").value;
-            setMsg(authMsg, "Creando el acceso…");
-            fbAuth.createUserWithEmailAndPassword(email, pass)
-              .then(function () { setMsg(authMsg, "Acceso creado. Ya estás dentro del panel.", "ok"); })
               .catch(function (e) { setMsg(authMsg, authErrorText(e), "err"); });
           });
           document.getElementById("logoutBtn").addEventListener("click", function () { fbAuth.signOut(); });
